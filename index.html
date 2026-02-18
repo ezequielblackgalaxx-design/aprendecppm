@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C++ desde Cero — Matrix Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   MATRIX DESIGN SYSTEM
+   Deep black · Phosphor green · CRT scanlines
+   Orbitron display · Share Tech Mono code
+   ========================================================= */
+:root {
+  --black:    #000000;
+  --deep:     #020b02;
+  --bg:       #030d03;
+  --bg-card:  #040f04;
+  --bg-panel: #061006;
+  --green:    #00ff41;
+  --green-md: #00c832;
+  --green-dk: #008f1a;
+  --green-dim:#004d0e;
+  --green-xs: #011a04;
+  --cyan:     #00ffff;
+  --amber:    #ffb800;
+  --red:      #ff2244;
+  --white:    #e8ffe8;
+  --muted:    #1a4d1a;
+  --border:   #0a2a0a;
+  --border-md:#0f3f0f;
+  --glow:     0 0 8px rgba(0,255,65,0.5), 0 0 20px rgba(0,255,65,0.2);
+  --glow-sm:  0 0 4px rgba(0,255,65,0.4);
+  --sidebar-w: 270px;
+  --header-h:  58px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Rajdhani', sans-serif;
+  background: var(--bg);
+  color: var(--green);
+  line-height: 1.6;
+  font-size: 15px;
+  cursor: default;
+  overflow-x: hidden;
+}
+
+/* CRT scanline overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--green-dk); }
+
+/* =========================================================
+   MATRIX RAIN CANVAS
+   ========================================================= */
+#matrix-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  height: var(--header-h);
+  background: rgba(0,8,0,0.95);
+  border-bottom: 1px solid var(--green-dim);
+  display: flex; align-items: center;
+  padding: 0 1.5rem; gap: 1rem;
+  box-shadow: 0 2px 30px rgba(0,255,65,0.1);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 0.75rem;
+  text-decoration: none; color: var(--green);
+  flex-shrink: 0;
+}
+
+.logo-mark {
+  width: 36px; height: 36px;
+  border: 1px solid var(--green-md);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.6rem; font-weight: 700;
+  color: var(--green);
+  text-shadow: var(--glow-sm);
+  box-shadow: var(--glow-sm), inset 0 0 10px rgba(0,255,65,0.1);
+  letter-spacing: 0;
+  animation: pulse-border 3s ease-in-out infinite;
+}
+
+@keyframes pulse-border {
+  0%,100% { box-shadow: var(--glow-sm), inset 0 0 10px rgba(0,255,65,0.1); }
+  50% { box-shadow: 0 0 12px rgba(0,255,65,0.7), inset 0 0 15px rgba(0,255,65,0.2); }
+}
+
+.logo-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: var(--glow-sm);
+}
+
+.logo-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; color: var(--green-dk);
+  letter-spacing: 0.12em;
+}
+
+.header-sep { flex: 1; }
+
+.progress-pill {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: var(--black);
+  border: 1px solid var(--green-dim);
+  border-radius: 3px;
+  padding: 0.3rem 0.9rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--green-dk);
+}
+
+.progress-track {
+  width: 70px; height: 3px;
+  background: var(--muted);
+  border-radius: 1px; overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  transition: width 0.5s ease;
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: 1px solid var(--green-dim);
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+  color: var(--green-dk);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.menu-toggle:hover { border-color: var(--green); color: var(--green); }
+
+/* =========================================================
+   LAYOUT
+   ========================================================= */
+.app {
+  display: flex;
+  padding-top: var(--header-h);
+  min-height: 100vh;
+  position: relative; z-index: 1;
+}
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  position: fixed;
+  top: var(--header-h); left: 0; bottom: 0;
+  overflow-y: auto;
+  background: rgba(0,5,0,0.97);
+  border-right: 1px solid var(--green-dim);
+  padding: 1.5rem 0;
+  transition: transform 0.25s ease;
+  z-index: 150;
+}
+
+.sidebar-section { margin-bottom: 1.75rem; }
+
+.sidebar-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--green-dim);
+  padding: 0 1.25rem;
+  margin-bottom: 0.5rem;
+  border-left: 2px solid var(--green-dim);
+  margin-left: 1.25rem;
+  padding-left: 0.6rem;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 0.65rem;
+  padding: 0.5rem 1.25rem;
+  cursor: pointer;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--green-dim);
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+
+.nav-item:hover {
+  color: var(--green);
+  background: rgba(0,255,65,0.04);
+  text-shadow: var(--glow-sm);
+}
+
+.nav-item.active {
+  color: var(--green);
+  background: rgba(0,255,65,0.06);
+  border-left-color: var(--green);
+  text-shadow: var(--glow-sm);
+}
+
+.nav-item.completed { color: var(--green-dk); }
+.nav-item.completed .nav-chk { color: var(--green); border-color: var(--green-dk); background: rgba(0,255,65,0.1); }
+
+.nav-chk {
+  width: 16px; height: 16px;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; color: var(--muted);
+  flex-shrink: 0;
+}
+
+.nav-badge {
+  margin-left: auto;
+  font-size: 0.55rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 2px;
+  border: 1px solid;
+  letter-spacing: 0.08em;
+}
+.nb-easy   { color: var(--green-md); border-color: var(--green-dim); }
+.nb-medium { color: var(--amber);    border-color: rgba(255,184,0,0.3); }
+.nb-hard   { color: var(--red);      border-color: rgba(255,34,68,0.3); }
+
+/* =========================================================
+   MAIN
+   ========================================================= */
+.main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; }
+
+.content-pane { display: none; max-width: 860px; margin: 0 auto; padding: 3rem 2.5rem 6rem; }
+.content-pane.active { display: block; animation: fadein 0.3s ease; }
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   TYPOGRAPHY
+   ========================================================= */
+.eyebrow {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--green-dk);
+  margin-bottom: 0.75rem;
+}
+
+.eyebrow::before { content: '> '; color: var(--green-md); }
+
+.lesson-title {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.3rem, 2.8vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--green);
+  text-shadow: var(--glow);
+  margin-bottom: 0.75rem;
+}
+
+.lesson-meta {
+  display: flex; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-md);
+}
+
+.meta-chip {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 2px;
+  border: 1px solid var(--border-md);
+  color: var(--green-dk);
+  background: var(--black);
+  letter-spacing: 0.08em;
+}
+.mc-easy   { color: var(--green-md); border-color: var(--green-dim); }
+.mc-medium { color: var(--amber);    border-color: rgba(255,184,0,0.3); }
+.mc-hard   { color: var(--red);      border-color: rgba(255,34,68,0.3); }
+
+.lesson-intro {
+  font-size: 1rem;
+  color: #4dbb4d;
+  line-height: 1.8;
+  margin-bottom: 2rem;
+  font-weight: 300;
+  border-left: 2px solid var(--green-dim);
+  padding-left: 1rem;
+}
+
+.section-h {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--green-md);
+  letter-spacing: 0.1em;
+  margin: 2.5rem 0 1rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+  text-transform: uppercase;
+  text-shadow: var(--glow-sm);
+}
+.section-h::before { content: '// '; color: var(--green-dim); }
+
+.sub-h {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--green-dk);
+  margin: 1.5rem 0 0.5rem;
+  letter-spacing: 0.08em;
+}
+
+.body-text {
+  color: #3a8f3a;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+code.inline {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.82em;
+  background: var(--black);
+  border: 1px solid var(--green-dim);
+  border-radius: 2px;
+  padding: 0.1em 0.4em;
+  color: var(--green-md);
+  text-shadow: 0 0 4px rgba(0,200,50,0.4);
+}
+
+/* =========================================================
+   CALLOUTS
+   ========================================================= */
+.callout {
+  display: flex; gap: 0.85rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 3px;
+  margin: 1.25rem 0;
+  border: 1px solid;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  font-family: 'Share Tech Mono', monospace;
+  position: relative;
+  overflow: hidden;
+}
+
+.callout::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+
+.callout-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+.callout.info  { background: rgba(0,255,255,0.03); border-color: rgba(0,255,255,0.15); color: #00cccc; }
+.callout.info::before { background: var(--cyan); }
+.callout.tip   { background: rgba(0,255,65,0.04); border-color: var(--green-dim); color: var(--green-dk); }
+.callout.tip::before { background: var(--green); }
+.callout.warn  { background: rgba(255,184,0,0.04); border-color: rgba(255,184,0,0.2); color: #cc9200; }
+.callout.warn::before { background: var(--amber); }
+
+/* =========================================================
+   TABLE
+   ========================================================= */
+.table-wrap { overflow-x: auto; margin: 1.25rem 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+
+th {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--black);
+  padding: 0.6rem 1rem;
+  text-align: left;
+  border: 1px solid var(--border-md);
+  color: var(--green-dk);
+}
+
+td {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  color: #3a7a3a;
+  vertical-align: top;
+  font-family: 'Rajdhani', sans-serif;
+  line-height: 1.5;
+}
+
+td:first-child {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--green-md);
+  white-space: nowrap;
+}
+
+tr:hover td { background: rgba(0,255,65,0.02); }
+
+/* =========================================================
+   CODE BLOCKS
+   ========================================================= */
+.code-block {
+  margin: 1.25rem 0;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--green-dim);
+  box-shadow: 0 0 20px rgba(0,255,65,0.07), inset 0 0 30px rgba(0,0,0,0.5);
+}
+
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(0,20,0,0.9);
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--green-dim);
+}
+
+.code-filename {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--green-dk);
+}
+.code-filename::before { content: '📄 '; }
+
+.code-copy {
+  background: none;
+  border: 1px solid var(--green-dim);
+  border-radius: 2px;
+  color: var(--green-dim);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  padding: 0.18rem 0.55rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.code-copy:hover { border-color: var(--green); color: var(--green); text-shadow: var(--glow-sm); }
+.code-copy.copied { color: var(--green); border-color: var(--green); text-shadow: var(--glow-sm); }
+
+pre.code-body {
+  background: #010801;
+  padding: 1.25rem;
+  overflow-x: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: #4dbb4d;
+}
+
+/* Syntax highlight */
+.kw { color: #00ff41; text-shadow: 0 0 5px rgba(0,255,65,0.5); }
+.ty { color: #00e5ff; }
+.fn { color: #7eff7e; }
+.st { color: #ffe066; }
+.cm { color: #1f5a1f; font-style: italic; }
+.nu { color: #ff9f40; }
+.pp { color: #00e5ff; }
+.op { color: #80ff80; }
+
+/* =========================================================
+   QUIZ
+   ========================================================= */
+.quiz-block {
+  background: var(--black);
+  border: 1px solid var(--green-dim);
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin: 2rem 0;
+  box-shadow: inset 0 0 20px rgba(0,255,65,0.03);
+  position: relative;
+}
+
+.quiz-block::before {
+  content: 'MINI TEST';
+  position: absolute; top: -1px; left: 1.25rem;
+  background: var(--bg);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--green-dk);
+  letter-spacing: 0.2em;
+  padding: 0 0.5rem;
+}
+
+.quiz-q {
+  font-size: 0.93rem;
+  color: var(--green-md);
+  margin-bottom: 1.1rem;
+  line-height: 1.55;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 500;
+}
+
+.quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.quiz-opt {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border-md);
+  border-radius: 3px;
+  cursor: pointer;
+  background: var(--bg-card);
+  transition: all 0.15s;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--green-dim);
+}
+
+.quiz-opt:hover { border-color: var(--green-md); color: var(--green); background: rgba(0,255,65,0.04); }
+.quiz-opt.correct { border-color: var(--green); color: var(--green); background: rgba(0,255,65,0.06); pointer-events: none; text-shadow: var(--glow-sm); }
+.quiz-opt.wrong   { border-color: var(--red); color: var(--red); background: rgba(255,34,68,0.05); pointer-events: none; }
+.quiz-opt.neutral { opacity: 0.3; pointer-events: none; }
+
+.opt-l {
+  font-size: 0.62rem; font-weight: 700;
+  width: 22px; height: 22px;
+  border: 1px solid var(--border-md);
+  border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: var(--green-dim);
+}
+
+.quiz-feedback {
+  display: none; margin-top: 0.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem; line-height: 1.5;
+}
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: rgba(0,255,65,0.06); color: var(--green-md); border: 1px solid var(--green-dim); }
+.quiz-feedback.fail { background: rgba(255,34,68,0.06); color: var(--red); border: 1px solid rgba(255,34,68,0.3); }
+
+/* =========================================================
+   CHALLENGE
+   ========================================================= */
+.challenge-block {
+  border: 1px solid var(--green-dim);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 2rem 0;
+  box-shadow: 0 0 15px rgba(0,255,65,0.06);
+}
+
+.challenge-head {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  background: rgba(0,20,0,0.8);
+  border-bottom: 1px solid var(--green-dim);
+}
+
+.challenge-icon { font-size: 1rem; }
+.challenge-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--green-md);
+  letter-spacing: 0.05em;
+}
+
+.challenge-diff {
+  margin-left: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 2px;
+  border: 1px solid;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cd-easy   { color: var(--green-md); border-color: var(--green-dim); }
+.cd-medium { color: var(--amber);    border-color: rgba(255,184,0,0.3); }
+.cd-hard   { color: var(--red);      border-color: rgba(255,34,68,0.3); }
+
+.challenge-body { padding: 1.25rem; background: var(--bg-card); }
+.challenge-body p { color: #3a7a3a; font-size: 0.88rem; line-height: 1.7; margin-bottom: 0.75rem; }
+
+.challenge-steps { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0; }
+
+.challenge-steps li {
+  display: flex; gap: 0.75rem;
+  align-items: flex-start;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem; color: var(--green-dk);
+  line-height: 1.55;
+}
+
+.step-num {
+  font-size: 0.58rem;
+  width: 22px; height: 22px;
+  border: 1px solid var(--border-md);
+  border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--green-dim);
+}
+
+.challenge-done-btn {
+  margin-top: 1rem;
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--green-md);
+  border-radius: 3px;
+  padding: 0.6rem 1.25rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: var(--glow-sm);
+  box-shadow: 0 0 10px rgba(0,255,65,0.1);
+}
+.challenge-done-btn:hover { background: rgba(0,255,65,0.08); box-shadow: var(--glow); }
+.challenge-done-btn.done { background: rgba(0,255,65,0.1); color: var(--green); border-color: var(--green); }
+
+/* =========================================================
+   LESSON NAV
+   ========================================================= */
+.lesson-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 3.5rem; padding-top: 1.5rem;
+  border-top: 1px solid var(--border-md);
+}
+
+.lesson-nav-btn {
+  background: none;
+  border: 1px solid var(--border-md);
+  border-radius: 3px;
+  padding: 0.6rem 1.2rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--green-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lesson-nav-btn:hover { border-color: var(--green-dk); color: var(--green-dk); }
+.lesson-nav-btn.primary {
+  background: rgba(0,255,65,0.07);
+  border-color: var(--green-md);
+  color: var(--green);
+  text-shadow: var(--glow-sm);
+  box-shadow: 0 0 12px rgba(0,255,65,0.15);
+}
+.lesson-nav-btn.primary:hover { background: rgba(0,255,65,0.12); box-shadow: var(--glow); }
+.lesson-nav-btn:disabled { opacity: 0.25; pointer-events: none; }
+
+/* =========================================================
+   HERO
+   ========================================================= */
+.hero {
+  padding: 3rem 0 2.5rem;
+  border-bottom: 1px solid var(--border-md);
+  margin-bottom: 3rem;
+  position: relative;
+}
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--green-md);
+  background: rgba(0,255,65,0.05);
+  border: 1px solid var(--green-dim);
+  border-radius: 2px;
+  padding: 0.3rem 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.hero h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: var(--green);
+  text-shadow: var(--glow);
+  margin-bottom: 1rem;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgba(0,255,255,0.5), 0 0 25px rgba(0,255,255,0.2);
+}
+
+.hero-desc {
+  font-size: 0.98rem;
+  color: #3a7a3a;
+  line-height: 1.8;
+  max-width: 580px;
+  margin-bottom: 2rem;
+  font-weight: 300;
+  border-left: 2px solid var(--green-dim);
+  padding-left: 1rem;
+}
+
+.hero-stats { display: flex; gap: 2.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+
+.stat-num {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.6rem; font-weight: 700;
+  color: var(--green);
+  text-shadow: var(--glow);
+  line-height: 1;
+}
+
+.stat-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem; color: var(--green-dim);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  margin-top: 0.2rem;
+}
+
+.hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+.btn-primary {
+  background: rgba(0,255,65,0.09);
+  color: var(--green);
+  border: 1px solid var(--green-md);
+  border-radius: 3px;
+  padding: 0.7rem 1.5rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: var(--glow-sm);
+  box-shadow: 0 0 15px rgba(0,255,65,0.1);
+}
+.btn-primary:hover { background: rgba(0,255,65,0.15); box-shadow: var(--glow); }
+
+.btn-outline {
+  background: none;
+  color: var(--green-dk);
+  border: 1px solid var(--border-md);
+  border-radius: 3px;
+  padding: 0.7rem 1.5rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.btn-outline:hover { border-color: var(--green-dk); color: var(--green-dk); }
+
+/* MODULES GRID */
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem; margin-top: 1.5rem;
+}
+
+.module-card {
+  border: 1px solid var(--border-md);
+  border-radius: 4px;
+  padding: 1.25rem;
+  cursor: pointer;
+  background: var(--bg-card);
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.module-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--green-dim);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.module-card:hover {
+  border-color: var(--green-dk);
+  box-shadow: 0 0 20px rgba(0,255,65,0.08), inset 0 0 20px rgba(0,255,65,0.02);
+  transform: translateY(-2px);
+}
+.module-card:hover::before { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+.module-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem; letter-spacing: 0.15em;
+  color: var(--muted); margin-bottom: 0.65rem;
+}
+
+.module-icon { font-size: 1.3rem; margin-bottom: 0.6rem; }
+
+.module-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.72rem; font-weight: 600;
+  color: var(--green-md);
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.05em;
+}
+
+.module-desc {
+  font-size: 0.8rem; color: var(--muted);
+  line-height: 1.55;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.module-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 1rem; padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.module-lessons {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; color: var(--muted);
+}
+
+.module-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 2px;
+  border: 1px solid var(--green-dim);
+  color: var(--green-dk);
+  letter-spacing: 0.1em;
+}
+
+/* =========================================================
+   CONTACT SECTION
+   ========================================================= */
+.contact-section {
+  margin-top: 4rem;
+  padding: 2.5rem;
+  border: 1px solid var(--green-dim);
+  border-radius: 4px;
+  background: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(0,255,65,0.05), inset 0 0 40px rgba(0,255,65,0.02);
+}
+
+.contact-section::before {
+  content: 'CONTACTO';
+  position: absolute; top: -1px; left: 1.5rem;
+  background: var(--bg);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--green-dk);
+  letter-spacing: 0.3em;
+  padding: 0 0.5rem;
+}
+
+.contact-corner {
+  position: absolute;
+  width: 20px; height: 20px;
+  border-color: var(--green-dim);
+  border-style: solid;
+}
+.corner-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.corner-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.corner-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.corner-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+.contact-inner {
+  display: flex; gap: 3rem; align-items: center; flex-wrap: wrap;
+}
+
+.contact-avatar {
+  width: 90px; height: 90px;
+  border: 2px solid var(--green-md);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Orbitron', monospace;
+  font-size: 1.6rem; font-weight: 900;
+  color: var(--green);
+  text-shadow: var(--glow);
+  box-shadow: var(--glow-sm), inset 0 0 20px rgba(0,255,65,0.1);
+  background: var(--black);
+  flex-shrink: 0;
+  animation: pulse-border 3s ease-in-out infinite;
+}
+
+.contact-info { flex: 1; min-width: 200px; }
+
+.contact-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--green-dim);
+  margin-bottom: 0.35rem;
+}
+
+.contact-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--green);
+  text-shadow: var(--glow-sm);
+  margin-bottom: 0.2rem;
+  letter-spacing: 0.04em;
+}
+
+.contact-role {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--green-dk);
+  margin-bottom: 1.25rem;
+  letter-spacing: 0.08em;
+}
+
+.contact-row {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.contact-row-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: var(--green-dim);
+  text-transform: uppercase;
+  width: 55px; flex-shrink: 0;
+}
+
+.contact-link {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--cyan);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: all 0.2s;
+  text-shadow: 0 0 4px rgba(0,255,255,0.3);
+}
+.contact-link:hover {
+  color: #fff;
+  text-shadow: 0 0 8px rgba(0,255,255,0.7);
+}
+
+.contact-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  margin-top: 1.25rem;
+  background: rgba(0,255,255,0.05);
+  color: var(--cyan);
+  border: 1px solid rgba(0,255,255,0.25);
+  border-radius: 3px;
+  padding: 0.55rem 1.1rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.contact-btn:hover {
+  background: rgba(0,255,255,0.1);
+  box-shadow: 0 0 15px rgba(0,255,255,0.2);
+  text-shadow: 0 0 6px rgba(0,255,255,0.5);
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { transform: translateX(-270px); width: 270px; }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 30px rgba(0,255,65,0.15); }
+  .main { margin-left: 0; }
+  .menu-toggle { display: flex; align-items: center; }
+  .content-pane { padding: 2rem 1.25rem 4rem; }
+  .hero h1 { font-size: 1.6rem; }
+  .modules-grid { grid-template-columns: 1fr; }
+  .lesson-nav { flex-direction: column; gap: 0.75rem; }
+  .lesson-nav-btn { width: 100%; justify-content: center; }
+  .contact-inner { flex-direction: column; gap: 1.5rem; text-align: center; }
+  .contact-row { justify-content: center; }
+}
+
+.sidebar-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 140;
+}
+.sidebar-overlay.open { display: block; }
+
+/* Terminal cursor blink */
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.cursor { animation: blink 1s step-end infinite; }
+</style>
+</head>
+<body>
+
+<!-- Matrix Rain -->
+<canvas id="matrix-canvas"></canvas>
+
+<!-- HEADER -->
+<header class="site-header">
+  <button class="menu-toggle" onclick="toggleSidebar()">▶</button>
+  <a class="logo" href="#" onclick="showPane('home')">
+    <div class="logo-mark">C++</div>
+    <div>
+      <div class="logo-name">C++ DESDE CERO</div>
+      <div class="logo-sub">// plataforma educativa</div>
+    </div>
+  </a>
+  <div class="header-sep"></div>
+  <div class="progress-pill">
+    <div class="progress-track">
+      <div class="progress-fill" id="header-prog" style="width:0%"></div>
+    </div>
+    <span id="header-prog-text">0 / 7</span>
+  </div>
+</header>
+
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navegación</div>
+      <div class="nav-item active" id="nav-home" onclick="showPane('home')">
+        <div class="nav-chk">⌂</div> INICIO
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Módulo 01 // Fundamentos</div>
+      <div class="nav-item" id="nav-l1" onclick="showPane('l1')">
+        <div class="nav-chk" id="chk-l1">1</div> Hola Mundo
+        <span class="nav-badge nb-easy">FÁCIL</span>
+      </div>
+      <div class="nav-item" id="nav-l2" onclick="showPane('l2')">
+        <div class="nav-chk" id="chk-l2">2</div> Variables & Tipos
+        <span class="nav-badge nb-easy">FÁCIL</span>
+      </div>
+      <div class="nav-item" id="nav-l3" onclick="showPane('l3')">
+        <div class="nav-chk" id="chk-l3">3</div> Entrada cin
+        <span class="nav-badge nb-easy">FÁCIL</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Módulo 02 // Control</div>
+      <div class="nav-item" id="nav-l4" onclick="showPane('l4')">
+        <div class="nav-chk" id="chk-l4">4</div> Condicionales
+        <span class="nav-badge nb-easy">FÁCIL</span>
+      </div>
+      <div class="nav-item" id="nav-l5" onclick="showPane('l5')">
+        <div class="nav-chk" id="chk-l5">5</div> Bucles for/while
+        <span class="nav-badge nb-medium">MEDIO</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Módulo 03 // Funciones</div>
+      <div class="nav-item" id="nav-l6" onclick="showPane('l6')">
+        <div class="nav-chk" id="chk-l6">6</div> Funciones
+        <span class="nav-badge nb-medium">MEDIO</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Reto Final</div>
+      <div class="nav-item" id="nav-l7" onclick="showPane('l7')">
+        <div class="nav-chk" id="chk-l7">★</div> Adivina el Número
+        <span class="nav-badge nb-hard">RETO</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Creador</div>
+      <div class="nav-item" id="nav-contact" onclick="showPane('contact')">
+        <div class="nav-chk">@</div> Contacto
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ===== HOME ===== -->
+    <div class="content-pane active" id="pane-home">
+      <div class="hero">
+        <div class="hero-tag">▸ GRATIS · SIN REGISTRO · PARA TODOS</div>
+        <h1>APRENDE<br><em>C++</em><br>DESDE CERO<span class="cursor">_</span></h1>
+        <p class="hero-desc">
+          Una guía estructurada para principiantes absolutos. Sin conocimiento previo.
+          Cada lección incluye teoría, código real con syntax highlighting y desafíos prácticos.
+        </p>
+        <div class="hero-stats">
+          <div><div class="stat-num">07</div><div class="stat-label">Lecciones</div></div>
+          <div><div class="stat-num">03</div><div class="stat-label">Módulos</div></div>
+          <div><div class="stat-num">12+</div><div class="stat-label">Ejercicios</div></div>
+          <div><div class="stat-num">∞</div><div class="stat-label">Acceso libre</div></div>
+        </div>
+        <div class="hero-cta">
+          <button class="btn-primary" onclick="showPane('l1')">▶ INICIAR PROGRAMA</button>
+          <button class="btn-outline" onclick="showPane('contact')">@ CONTACTAR CREADOR</button>
+        </div>
+      </div>
+
+      <div class="eyebrow">Contenido del curso</div>
+      <h2 style="font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;letter-spacing:0.05em;color:var(--green-md);text-shadow:var(--glow-sm);margin-bottom:0.4rem;">TRES MÓDULOS. PROGRESO REAL.</h2>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--muted);margin-bottom:1.5rem;">Cada módulo construye sobre el anterior. Al terminar tendrás tu primer programa funcional en C++.</p>
+
+      <div class="modules-grid">
+        <div class="module-card" onclick="showPane('l1')">
+          <div class="module-num">// MÓDULO 01</div>
+          <div class="module-icon">⚙️</div>
+          <div class="module-name">FUNDAMENTOS</div>
+          <div class="module-desc">Estructura de un programa, variables, tipos de datos y entrada del usuario.</div>
+          <div class="module-footer"><span class="module-lessons">3 lecciones</span><span class="module-status">DISPONIBLE</span></div>
+        </div>
+        <div class="module-card" onclick="showPane('l4')">
+          <div class="module-num">// MÓDULO 02</div>
+          <div class="module-icon">🔀</div>
+          <div class="module-name">CONTROL DE FLUJO</div>
+          <div class="module-desc">Condicionales if/else, operadores lógicos y bucles for/while.</div>
+          <div class="module-footer"><span class="module-lessons">2 lecciones</span><span class="module-status">DISPONIBLE</span></div>
+        </div>
+        <div class="module-card" onclick="showPane('l6')">
+          <div class="module-num">// MÓDULO 03</div>
+          <div class="module-icon">🛠️</div>
+          <div class="module-name">FUNCIONES</div>
+          <div class="module-desc">Define, llama y reutiliza funciones. El pilar del código organizado.</div>
+          <div class="module-footer"><span class="module-lessons">1 lección + reto</span><span class="module-status">DISPONIBLE</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:2.5rem;padding:1.25rem 1.5rem;background:var(--black);border:1px solid var(--border-md);border-radius:4px;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--green-dk);letter-spacing:0.12em;margin-bottom:0.5rem;">// PARA EMPEZAR — SIN INSTALAR NADA</div>
+        <p style="font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.7;">
+          Usa <a href="https://www.onlinegdb.com/online_c++_compiler" target="_blank" style="color:var(--cyan);">onlinegdb.com</a> — compilador C++ gratis en el navegador.
+          Para instalar en tu PC: <span style="color:var(--green-dk)">VS Code + extensión C/C++</span> o <span style="color:var(--green-dk)">Code::Blocks</span>.
+        </p>
+      </div>
+
+      <!-- CONTACT PREVIEW ON HOME -->
+      <div class="contact-section" style="margin-top:3rem;">
+        <div class="contact-corner corner-tl"></div>
+        <div class="contact-corner corner-tr"></div>
+        <div class="contact-corner corner-bl"></div>
+        <div class="contact-corner corner-br"></div>
+        <div class="contact-inner">
+          <div class="contact-avatar">FE</div>
+          <div class="contact-info">
+            <div class="contact-label">// Creado por</div>
+            <div class="contact-name">Francisco Ezequiel Colón Lora</div>
+            <div class="contact-role">Desarrollador &amp; Instructor de C++</div>
+            <div class="contact-row">
+              <span class="contact-row-label">EMAIL</span>
+              <a href="mailto:Ezequielblackgalaxx@gmail.com" class="contact-link">Ezequielblackgalaxx@gmail.com</a>
+            </div>
+            <a href="mailto:Ezequielblackgalaxx@gmail.com" class="contact-btn">✉ ENVIAR MENSAJE</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 1 ===== -->
+    <div class="content-pane" id="pane-l1">
+      <div class="eyebrow">Módulo 01 · Lección 01</div>
+      <h1 class="lesson-title">¡HOLA, MUNDO!</h1>
+      <div class="lesson-meta">
+        <span class="meta-chip mc-easy">FÁCIL</span>
+        <span class="meta-chip">~15 MIN</span>
+        <span class="meta-chip">TEORÍA + EJERCICIO + QUIZ</span>
+      </div>
+      <p class="lesson-intro">Todo programador del mundo ha escrito "¡Hola, Mundo!" como primer programa. Es el ritual de inicio. Aprenderás la estructura mínima que necesita cualquier programa en C++ para funcionar.</p>
+
+      <h2 class="section-h">¿Qué es C++?</h2>
+      <p class="body-text">C++ es uno de los lenguajes más poderosos del mundo. Se usa en videojuegos (Unreal Engine), sistemas operativos, software financiero, robótica e inteligencia artificial. Es rápido, preciso y te enseña a pensar como programador de verdad.</p>
+      <div class="callout info"><span class="callout-icon">💡</span><span>C++ es un lenguaje <strong>compilado</strong>: escribes código, el compilador lo traduce a lenguaje de máquina, y entonces se ejecuta. Esto lo hace extremadamente rápido.</span></div>
+
+      <h2 class="section-h">Tu primer programa</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">hola_mundo.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="pp">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="kw">using namespace</span> std<span class="op">;</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    cout <span class="op">&lt;&lt;</span> <span class="st">"¡Hola, Mundo!"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+}</pre>
+      </div>
+
+      <h2 class="section-h">¿Qué hace cada línea?</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Línea</th><th>Significado</th></tr></thead>
+        <tbody>
+          <tr><td>#include &lt;iostream&gt;</td><td>Importa la librería para usar cout. Sin esto no puedes imprimir nada.</td></tr>
+          <tr><td>using namespace std;</td><td>Permite usar cout directamente sin escribir std::cout cada vez.</td></tr>
+          <tr><td>int main() { }</td><td>La función principal. Todo programa C++ empieza aquí.</td></tr>
+          <tr><td>cout &lt;&lt; "...";</td><td>Imprime texto en pantalla. &lt;&lt; es el operador de inserción.</td></tr>
+          <tr><td>endl</td><td>Salta a la siguiente línea.</td></tr>
+          <tr><td>return 0;</td><td>Indica que el programa terminó sin errores.</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-icon">✓</span><span>Cada instrucción en C++ termina con punto y coma <code class="inline">;</code>. Olvidarlo es el error más común al empezar. ¡No lo olvides!</span></div>
+
+      <div class="quiz-block">
+        <div class="quiz-q">¿Cuál es la función obligatoria que todo programa C++ debe tener?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q1','✘ start() no existe en C++ estándar.')"><span class="opt-l">A</span>start()</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,true,'q1','✔ Correcto. Todo programa C++ empieza en main().')"><span class="opt-l">B</span>main()</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q1','✘ begin() no es la función principal en C++.')"><span class="opt-l">C</span>begin()</div>
+        </div>
+        <div class="quiz-feedback" id="fb-q1"></div>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">⚡</span><span class="challenge-title">DESAFÍO: Tu presentación personal</span><span class="challenge-diff cd-easy">FÁCIL</span></div>
+        <div class="challenge-body">
+          <p>Escribe un programa que imprima tu nombre, edad y ciudad usando cout.</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Abre <a href="https://www.onlinegdb.com/online_c++_compiler" target="_blank" style="color:var(--cyan)">onlinegdb.com</a> y selecciona C++.</li>
+            <li><div class="step-num">02</div>Escribe el programa con 3 líneas de cout — una por dato.</li>
+            <li><div class="step-num">03</div>Presiona ▶ Run y verifica la salida.</li>
+            <li><div class="step-num">04</div>Agrega una cuarta línea con tu lenguaje favorito.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l1" onclick="markChallenge('l1',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" disabled>← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l1','l2')">SIGUIENTE →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 2 ===== -->
+    <div class="content-pane" id="pane-l2">
+      <div class="eyebrow">Módulo 01 · Lección 02</div>
+      <h1 class="lesson-title">VARIABLES & TIPOS DE DATOS</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-easy">FÁCIL</span><span class="meta-chip">~20 MIN</span></div>
+      <p class="lesson-intro">Las variables son la memoria de tu programa. En C++, cada variable tiene un tipo que defines tú — esto lo hace más seguro y eficiente que muchos lenguajes modernos.</p>
+
+      <h2 class="section-h">Declarando variables</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">variables.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="pp">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;string&gt;</span>
+<span class="kw">using namespace</span> std<span class="op">;</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">int</span>    edad    <span class="op">=</span> <span class="nu">20</span><span class="op">;</span>
+    <span class="ty">double</span> altura  <span class="op">=</span> <span class="nu">1.75</span><span class="op">;</span>
+    <span class="ty">char</span>   inicial <span class="op">=</span> <span class="st">'A'</span><span class="op">;</span>
+    <span class="ty">bool</span>   activo  <span class="op">=</span> <span class="kw">true</span><span class="op">;</span>
+    <span class="ty">string</span> nombre  <span class="op">=</span> <span class="st">"Ana"</span><span class="op">;</span>
+
+    cout <span class="op">&lt;&lt;</span> nombre <span class="op">&lt;&lt;</span> <span class="st">" tiene "</span> <span class="op">&lt;&lt;</span> edad <span class="op">&lt;&lt;</span> <span class="st">" años."</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+}</pre>
+      </div>
+
+      <h2 class="section-h">Tabla de tipos</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tipo</th><th>Qué almacena</th><th>Ejemplo</th><th>Tamaño</th></tr></thead>
+        <tbody>
+          <tr><td>int</td><td>Número entero</td><td>42, -10, 0</td><td>4 bytes</td></tr>
+          <tr><td>double</td><td>Número decimal</td><td>3.14, -0.5</td><td>8 bytes</td></tr>
+          <tr><td>char</td><td>Un carácter</td><td>'A', '7'</td><td>1 byte</td></tr>
+          <tr><td>bool</td><td>Verdadero / Falso</td><td>true, false</td><td>1 byte</td></tr>
+          <tr><td>string</td><td>Texto</td><td>"Hola"</td><td>Variable</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-icon">⚠️</span><span>Para usar <code class="inline">string</code> agrega <code class="inline">#include &lt;string&gt;</code>. El <code class="inline">char</code> usa comillas simples <code class="inline">'A'</code>, el <code class="inline">string</code> usa dobles <code class="inline">"Ana"</code>.</span></div>
+
+      <div class="quiz-block">
+        <div class="quiz-q">¿Qué tipo usarías para guardar el precio <code class="inline">3.99</code>?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q2','✘ int solo guarda enteros. 3.99 perdería su decimal.')"><span class="opt-l">A</span>int</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,true,'q2','✔ Correcto. double almacena decimales perfectamente.')"><span class="opt-l">B</span>double</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q2','✘ bool solo puede ser true o false.')"><span class="opt-l">C</span>bool</div>
+        </div>
+        <div class="quiz-feedback" id="fb-q2"></div>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">📦</span><span class="challenge-title">DESAFÍO: Calculadora personal</span><span class="challenge-diff cd-easy">FÁCIL</span></div>
+        <div class="challenge-body">
+          <p>Declara variables con tus datos y calcula el año en que naciste.</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Declara: <code class="inline">string nombre</code>, <code class="inline">int edad</code>, <code class="inline">double altura</code>.</li>
+            <li><div class="step-num">02</div>Calcula: <code class="inline">int anioNacimiento = 2025 - edad;</code></li>
+            <li><div class="step-num">03</div>Imprime una presentación completa.</li>
+            <li><div class="step-num">04</div>Bonus: calcula cuántos años tendrás en 2050.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l2" onclick="markChallenge('l2',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l1')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l2','l3')">SIGUIENTE →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 3 ===== -->
+    <div class="content-pane" id="pane-l3">
+      <div class="eyebrow">Módulo 01 · Lección 03</div>
+      <h1 class="lesson-title">ENTRADA CON CIN</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-easy">FÁCIL</span><span class="meta-chip">~15 MIN</span></div>
+      <p class="lesson-intro">Con <code class="inline">cin</code> puedes pedirle información al usuario en tiempo real — eso hace que tus programas sean interactivos y útiles de verdad.</p>
+
+      <h2 class="section-h">Usando cin</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">entrada.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="pp">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;string&gt;</span>
+<span class="kw">using namespace</span> std<span class="op">;</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">string</span> nombre<span class="op">;</span>
+    <span class="ty">int</span> edad<span class="op">;</span>
+
+    cout <span class="op">&lt;&lt;</span> <span class="st">"¿Cuál es tu nombre? "</span><span class="op">;</span>
+    cin <span class="op">&gt;&gt;</span> nombre<span class="op">;</span>
+
+    cout <span class="op">&lt;&lt;</span> <span class="st">"¿Cuántos años tienes? "</span><span class="op">;</span>
+    cin <span class="op">&gt;&gt;</span> edad<span class="op">;</span>
+
+    cout <span class="op">&lt;&lt;</span> <span class="st">"¡Hola, "</span> <span class="op">&lt;&lt;</span> nombre <span class="op">&lt;&lt;</span> <span class="st">"! Tienes "</span> <span class="op">&lt;&lt;</span> edad <span class="op">&lt;&lt;</span> <span class="st">" años."</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+}</pre>
+      </div>
+      <div class="callout info"><span class="callout-icon">💡</span><span><code class="inline">cin</code> usa <code class="inline">&gt;&gt;</code> (extracción) y <code class="inline">cout</code> usa <code class="inline">&lt;&lt;</code> (inserción). Piénsalos como flechas: cout envía a pantalla, cin trae del teclado.</span></div>
+
+      <h2 class="section-h">Leer texto con espacios</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">getline.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="ty">string</span> nombreCompleto<span class="op">;</span>
+cout <span class="op">&lt;&lt;</span> <span class="st">"Nombre completo: "</span><span class="op">;</span>
+getline<span class="op">(</span>cin<span class="op">,</span> nombreCompleto<span class="op">);</span>  <span class="cm">// Lee toda la línea</span>
+cout <span class="op">&lt;&lt;</span> <span class="st">"Hola, "</span> <span class="op">&lt;&lt;</span> nombreCompleto <span class="op">&lt;&lt;</span> endl<span class="op">;</span></pre>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">🎯</span><span class="challenge-title">DESAFÍO: Calculadora interactiva</span><span class="challenge-diff cd-easy">FÁCIL</span></div>
+        <div class="challenge-body">
+          <p>Pide dos números al usuario y muestra su suma, resta, multiplicación y división.</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Declara <code class="inline">double a, b;</code></li>
+            <li><div class="step-num">02</div>Pide ambos con cout y cin.</li>
+            <li><div class="step-num">03</div>Imprime los 4 resultados con etiquetas.</li>
+            <li><div class="step-num">04</div>Bonus: también muestra el módulo.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l3" onclick="markChallenge('l3',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l2')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l3','l4')">SIGUIENTE →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 4 ===== -->
+    <div class="content-pane" id="pane-l4">
+      <div class="eyebrow">Módulo 02 · Lección 04</div>
+      <h1 class="lesson-title">CONDICIONALES IF / ELSE</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-easy">FÁCIL</span><span class="meta-chip">~25 MIN</span></div>
+      <p class="lesson-intro">Los programas necesitan tomar decisiones. Con las condicionales le dices al programa: "si esto ocurre, haz esto; si no, haz aquello." Es la base de la lógica de cualquier software.</p>
+
+      <h2 class="section-h">Estructura if / else if / else</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">condicional.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="ty">int</span> nota <span class="op">=</span> <span class="nu">78</span><span class="op">;</span>
+
+<span class="kw">if</span> <span class="op">(</span>nota <span class="op">&gt;=</span> <span class="nu">90</span><span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Excelente"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span> <span class="kw">else if</span> <span class="op">(</span>nota <span class="op">&gt;=</span> <span class="nu">75</span><span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Muy bien"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span> <span class="kw">else if</span> <span class="op">(</span>nota <span class="op">&gt;=</span> <span class="nu">60</span><span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Aprobado"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span> <span class="kw">else</span> <span class="op">{</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Reprobado"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span></pre>
+      </div>
+
+      <h2 class="section-h">Operadores de comparación</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Operador</th><th>Significado</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr><td>==</td><td>Igual a</td><td>a == b</td></tr>
+          <tr><td>!=</td><td>Distinto de</td><td>a != b</td></tr>
+          <tr><td>&gt;</td><td>Mayor que</td><td>a &gt; b</td></tr>
+          <tr><td>&lt;</td><td>Menor que</td><td>a &lt; b</td></tr>
+          <tr><td>&gt;=</td><td>Mayor o igual</td><td>a &gt;= b</td></tr>
+          <tr><td>&lt;=</td><td>Menor o igual</td><td>a &lt;= b</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-icon">⚠️</span><span>El error más frecuente: usar <code class="inline">=</code> (asignación) en vez de <code class="inline">==</code> (comparación). Siempre escribe <code class="inline">if (x == 5)</code>.</span></div>
+
+      <div class="quiz-block">
+        <div class="quiz-q">¿Qué imprime si <code class="inline">x = 15</code>?<br><code class="inline">if (x &gt; 10 &amp;&amp; x &lt; 20) cout &lt;&lt; "dentro";</code></div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQuiz(this,true,'q4','✔ Correcto. 15 > 10 es true Y 15 < 20 también, imprime "dentro".')"><span class="opt-l">A</span>dentro</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q4','✘ Ambas condiciones son verdaderas, sí entra al if.')"><span class="opt-l">B</span>No imprime nada</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q4','✘ No hay error, solo evalúa la condición.')"><span class="opt-l">C</span>Error</div>
+        </div>
+        <div class="quiz-feedback" id="fb-q4"></div>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">🔀</span><span class="challenge-title">DESAFÍO: Clasificador de temperaturas</span><span class="challenge-diff cd-easy">FÁCIL</span></div>
+        <div class="challenge-body">
+          <p>Pide una temperatura e imprime la clasificación: Bajo cero / Frío / Agradable / Caluroso / Extremo.</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Lee <code class="inline">double temp</code> con cin.</li>
+            <li><div class="step-num">02</div>Implementa los 5 rangos con if/else if/else.</li>
+            <li><div class="step-num">03</div>Prueba con -5, 10, 22, 40.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l4" onclick="markChallenge('l4',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l3')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l4','l5')">SIGUIENTE →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 5 ===== -->
+    <div class="content-pane" id="pane-l5">
+      <div class="eyebrow">Módulo 02 · Lección 05</div>
+      <h1 class="lesson-title">BUCLES FOR & WHILE</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-medium">MEDIO</span><span class="meta-chip">~30 MIN</span></div>
+      <p class="lesson-intro">Las computadoras no se cansan. Los bucles les permiten repetir operaciones miles de veces en fracciones de segundo — una de las herramientas más poderosas de la programación.</p>
+
+      <h2 class="section-h">El bucle for</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">bucle_for.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="cm">// for(inicio; condición; incremento)</span>
+<span class="kw">for</span> <span class="op">(</span><span class="ty">int</span> i <span class="op">=</span> <span class="nu">1</span><span class="op">;</span> i <span class="op">&lt;=</span> <span class="nu">5</span><span class="op">;</span> i<span class="op">++) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Iteración: "</span> <span class="op">&lt;&lt;</span> i <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span>
+
+<span class="cm">// Solo pares del 2 al 10</span>
+<span class="kw">for</span> <span class="op">(</span><span class="ty">int</span> i <span class="op">=</span> <span class="nu">2</span><span class="op">;</span> i <span class="op">&lt;=</span> <span class="nu">10</span><span class="op">;</span> i <span class="op">+=</span> <span class="nu">2</span><span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> i <span class="op">&lt;&lt;</span> <span class="st">" "</span><span class="op">;</span>
+<span class="op">}</span>  <span class="cm">// Salida: 2 4 6 8 10</span></pre>
+      </div>
+
+      <h2 class="section-h">El bucle while</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">bucle_while.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="ty">int</span> num<span class="op">;</span>
+cout <span class="op">&lt;&lt;</span> <span class="st">"Escribe 0 para salir: "</span><span class="op">;</span>
+cin <span class="op">&gt;&gt;</span> num<span class="op">;</span>
+
+<span class="kw">while</span> <span class="op">(</span>num <span class="op">!=</span> <span class="nu">0</span><span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Escribiste: "</span> <span class="op">&lt;&lt;</span> num <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    cin <span class="op">&gt;&gt;</span> num<span class="op">;</span>
+<span class="op">}</span>
+cout <span class="op">&lt;&lt;</span> <span class="st">"¡Hasta luego!"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span></pre>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">🔁</span><span class="challenge-title">DESAFÍO: Tabla de multiplicar interactiva</span><span class="challenge-diff cd-medium">MEDIO</span></div>
+        <div class="challenge-body">
+          <p>Pide un número al usuario e imprime su tabla de multiplicar del 1 al 10.</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Lee un entero n con cin.</li>
+            <li><div class="step-num">02</div>Usa un for del 1 al 10 e imprime: n x i = resultado.</li>
+            <li><div class="step-num">03</div>Bonus: encierra todo en un while para calcular varias tablas hasta que el usuario ingrese 0.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l5" onclick="markChallenge('l5',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l4')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l5','l6')">SIGUIENTE →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 6 ===== -->
+    <div class="content-pane" id="pane-l6">
+      <div class="eyebrow">Módulo 03 · Lección 06</div>
+      <h1 class="lesson-title">FUNCIONES</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-medium">MEDIO</span><span class="meta-chip">~35 MIN</span></div>
+      <p class="lesson-intro">Las funciones son bloques de código con nombre que puedes llamar cuando los necesites. Son la base de todo programa bien estructurado — sin ellas el código se convierte en un caos.</p>
+
+      <h2 class="section-h">Definiendo funciones</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">funciones.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="pp">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="kw">using namespace</span> std<span class="op">;</span>
+
+<span class="ty">int</span> <span class="fn">sumar</span><span class="op">(</span><span class="ty">int</span> a<span class="op">,</span> <span class="ty">int</span> b<span class="op">) {</span>
+    <span class="kw">return</span> a <span class="op">+</span> b<span class="op">;</span>
+<span class="op">}</span>
+
+<span class="ty">void</span> <span class="fn">saludar</span><span class="op">(</span><span class="ty">string</span> nombre<span class="op">) {</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"¡Hola, "</span> <span class="op">&lt;&lt;</span> nombre <span class="op">&lt;&lt;</span> <span class="st">"!"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+<span class="op">}</span>
+
+<span class="ty">double</span> <span class="fn">potencia</span><span class="op">(</span><span class="ty">double</span> base<span class="op">,</span> <span class="ty">int</span> exp <span class="op">=</span> <span class="nu">2</span><span class="op">) {</span>
+    <span class="ty">double</span> r <span class="op">=</span> <span class="nu">1</span><span class="op">;</span>
+    <span class="kw">for</span> <span class="op">(</span><span class="ty">int</span> i <span class="op">=</span> <span class="nu">0</span><span class="op">;</span> i <span class="op">&lt;</span> exp<span class="op">;</span> i<span class="op">++)</span> r <span class="op">*=</span> base<span class="op">;</span>
+    <span class="kw">return</span> r<span class="op">;</span>
+<span class="op">}</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="fn">saludar</span><span class="op">(</span><span class="st">"Carlos"</span><span class="op">);</span>
+    cout <span class="op">&lt;&lt;</span> <span class="fn">sumar</span><span class="op">(</span><span class="nu">5</span><span class="op">,</span> <span class="nu">8</span><span class="op">)</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    cout <span class="op">&lt;&lt;</span> <span class="fn">potencia</span><span class="op">(</span><span class="nu">2</span><span class="op">,</span> <span class="nu">8</span><span class="op">)</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+<span class="op">}</span></pre>
+      </div>
+
+      <div class="quiz-block">
+        <div class="quiz-q">¿Cuál es el tipo de retorno correcto para una función que calcula el promedio de tres decimales?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q6','✘ int truncaría la parte decimal del promedio.')"><span class="opt-l">A</span>int</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,false,'q6','✘ void significa que la función no retorna nada.')"><span class="opt-l">B</span>void</div>
+          <div class="quiz-opt" onclick="checkQuiz(this,true,'q6','✔ Correcto. double mantiene la precisión decimal necesaria.')"><span class="opt-l">C</span>double</div>
+        </div>
+        <div class="quiz-feedback" id="fb-q6"></div>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">🛠️</span><span class="challenge-title">DESAFÍO: Librería matemática propia</span><span class="challenge-diff cd-medium">MEDIO</span></div>
+        <div class="challenge-body">
+          <p>Crea un programa con 3 funciones propias y demuéstralas en main().</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div><code class="inline">int mayor(int a, int b)</code> — retorna el mayor.</li>
+            <li><div class="step-num">02</div><code class="inline">bool esPar(int n)</code> — retorna true si n es par.</li>
+            <li><div class="step-num">03</div><code class="inline">double promedio(double a, double b, double c)</code></li>
+            <li><div class="step-num">04</div>En main(), llama a las tres con valores del usuario.</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l6" onclick="markChallenge('l6',this)">✓ MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l5')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="completeAndNext('l6','l7')">RETO FINAL →</button>
+      </div>
+    </div>
+
+    <!-- ===== LECCIÓN 7 — RETO FINAL ===== -->
+    <div class="content-pane" id="pane-l7">
+      <div class="eyebrow">Reto Final</div>
+      <h1 class="lesson-title">ADIVINA EL NÚMERO</h1>
+      <div class="lesson-meta"><span class="meta-chip mc-hard">RETO</span><span class="meta-chip">~45 MIN</span><span class="meta-chip">PROYECTO COMPLETO</span></div>
+      <p class="lesson-intro">Has llegado al reto final. Combinarás todo lo aprendido: variables, condicionales, bucles y funciones. El resultado será tu primer programa de C++ completamente funcional.</p>
+
+      <div class="callout tip"><span class="callout-icon">🎯</span><span>Este es un proyecto real. Lee cada línea, entiéndela. Cuando lo termines habrás construido algo de cero — eso es programar.</span></div>
+
+      <h2 class="section-h">El programa completo</h2>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">adivina.cpp</span><button class="code-copy" onclick="copyCode(this)">COPIAR</button></div>
+        <pre class="code-body"><span class="pp">#include</span> <span class="st">&lt;iostream&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;cstdlib&gt;</span>
+<span class="pp">#include</span> <span class="st">&lt;ctime&gt;</span>
+<span class="kw">using namespace</span> std<span class="op">;</span>
+
+<span class="ty">int</span> <span class="fn">aleatorio</span><span class="op">(</span><span class="ty">int</span> min<span class="op">,</span> <span class="ty">int</span> max<span class="op">) {</span>
+    <span class="kw">return</span> rand() <span class="op">%</span> <span class="op">(</span>max <span class="op">-</span> min <span class="op">+</span> <span class="nu">1</span><span class="op">) +</span> min<span class="op">;</span>
+<span class="op">}</span>
+
+<span class="ty">int</span> <span class="fn">verificar</span><span class="op">(</span><span class="ty">int</span> intento<span class="op">,</span> <span class="ty">int</span> secreto<span class="op">) {</span>
+    <span class="kw">if</span> <span class="op">(</span>intento <span class="op">==</span> secreto<span class="op">)</span> <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+    <span class="kw">if</span> <span class="op">(</span>intento <span class="op">&lt;</span> secreto<span class="op">)</span>  <span class="kw">return</span> <span class="op">-</span><span class="nu">1</span><span class="op">;</span>
+    <span class="kw">return</span> <span class="nu">1</span><span class="op">;</span>
+<span class="op">}</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    srand<span class="op">(</span>time<span class="op">(</span><span class="nu">0</span><span class="op">));</span>
+    <span class="ty">int</span> secreto <span class="op">=</span> <span class="fn">aleatorio</span><span class="op">(</span><span class="nu">1</span><span class="op">,</span> <span class="nu">100</span><span class="op">);</span>
+    <span class="ty">int</span> intento <span class="op">=</span> <span class="nu">0</span><span class="op">,</span> intentos <span class="op">=</span> <span class="nu">0</span><span class="op">,</span> maxIntentos <span class="op">=</span> <span class="nu">7</span><span class="op">;</span>
+
+    cout <span class="op">&lt;&lt;</span> <span class="st">"=== ADIVINA EL NÚMERO ==="</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Número del 1 al 100. Tienes 7 intentos."</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+
+    <span class="kw">do</span> <span class="op">{</span>
+        cout <span class="op">&lt;&lt;</span> <span class="st">"Intento "</span> <span class="op">&lt;&lt;</span> intentos<span class="op">+</span><span class="nu">1</span> <span class="op">&lt;&lt;</span> <span class="st">"/7: "</span><span class="op">;</span>
+        cin <span class="op">&gt;&gt;</span> intento<span class="op">;</span>
+        intentos<span class="op">++;</span>
+
+        <span class="ty">int</span> r <span class="op">=</span> <span class="fn">verificar</span><span class="op">(</span>intento<span class="op">,</span> secreto<span class="op">);</span>
+        <span class="kw">if</span>      <span class="op">(</span>r <span class="op">==</span> <span class="nu">0</span><span class="op">)</span>  cout <span class="op">&lt;&lt;</span> <span class="st">"¡CORRECTO en "</span> <span class="op">&lt;&lt;</span> intentos <span class="op">&lt;&lt;</span> <span class="st">" intentos!"</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+        <span class="kw">else if</span> <span class="op">(</span>r <span class="op">==</span> <span class="op">-</span><span class="nu">1</span><span class="op">)</span> cout <span class="op">&lt;&lt;</span> <span class="st">"Muy bajo."</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+        <span class="kw">else</span>             cout <span class="op">&lt;&lt;</span> <span class="st">"Muy alto."</span> <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+
+        <span class="kw">if</span> <span class="op">(</span>intentos <span class="op">&gt;=</span> maxIntentos <span class="op">&amp;&amp;</span> intento <span class="op">!=</span> secreto<span class="op">)</span>
+            cout <span class="op">&lt;&lt;</span> <span class="st">"El número era: "</span> <span class="op">&lt;&lt;</span> secreto <span class="op">&lt;&lt;</span> endl<span class="op">;</span>
+
+    <span class="op">}</span> <span class="kw">while</span> <span class="op">(</span>intento <span class="op">!=</span> secreto <span class="op">&amp;&amp;</span> intentos <span class="op">&lt;</span> maxIntentos<span class="op">);</span>
+    <span class="kw">return</span> <span class="nu">0</span><span class="op">;</span>
+<span class="op">}</span></pre>
+      </div>
+
+      <div class="challenge-block">
+        <div class="challenge-head"><span class="challenge-icon">🎮</span><span class="challenge-title">RETO: Mejora el juego</span><span class="challenge-diff cd-hard">RETO</span></div>
+        <div class="challenge-body">
+          <p>El juego funciona. Ahora demuestra que lo entiendes añadiendo estas mejoras:</p>
+          <ul class="challenge-steps">
+            <li><div class="step-num">01</div>Si el intento está a ≤5 del secreto, muestra <strong>"¡MUY CERCA!"</strong></li>
+            <li><div class="step-num">02</div>Al terminar, pregunta si el usuario quiere jugar de nuevo.</li>
+            <li><div class="step-num">03</div>Lleva registro de la mejor puntuación entre partidas.</li>
+            <li><div class="step-num">04</div>Crea <code class="inline">void imprimirBarra(int intentos, int max)</code> para visualizar intentos restantes.</li>
+            <li><div class="step-num">05</div>Bonus: elige dificultad (Fácil: 1-20, Normal: 1-100, Difícil: 1-500).</li>
+          </ul>
+          <button class="challenge-done-btn" id="chal-l7" onclick="markChallenge('l7',this)">🏆 MARCAR COMO COMPLETADO</button>
+        </div>
+      </div>
+
+      <div style="margin-top:2.5rem;padding:2rem;background:var(--black);border:1px solid var(--green-md);border-radius:4px;text-align:center;box-shadow:var(--glow);">
+        <div style="font-size:2.5rem;margin-bottom:0.5rem;">🏆</div>
+        <div style="font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--green);text-shadow:var(--glow);margin-bottom:0.5rem;letter-spacing:0.05em;">PROGRAMA COMPLETADO</div>
+        <p style="font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--green-dk);line-height:1.7;max-width:480px;margin:0 auto;">Has completado el curso de C++ para principiantes. Ahora conoces la base de uno de los lenguajes más poderosos del mundo. Próximo nivel: arrays, structs y POO.</p>
+      </div>
+
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('l6')">← ANTERIOR</button>
+        <button class="lesson-nav-btn primary" onclick="showPane('home')">↩ INICIO</button>
+      </div>
+    </div>
+
+    <!-- ===== CONTACTO ===== -->
+    <div class="content-pane" id="pane-contact">
+      <div class="eyebrow">Creador de la plataforma</div>
+      <h1 class="lesson-title">CONTACTO</h1>
+
+      <div class="contact-section" style="margin-top:1.5rem;">
+        <div class="contact-corner corner-tl"></div>
+        <div class="contact-corner corner-tr"></div>
+        <div class="contact-corner corner-bl"></div>
+        <div class="contact-corner corner-br"></div>
+
+        <div class="contact-inner">
+          <div class="contact-avatar">FE</div>
+          <div class="contact-info">
+            <div class="contact-label">// Identificación del sistema</div>
+            <div class="contact-name">Francisco Ezequiel Colón Lora</div>
+            <div class="contact-role">Desarrollador &amp; Instructor de C++</div>
+
+            <div class="contact-row">
+              <span class="contact-row-label">GMAIL</span>
+              <a href="mailto:Ezequielblackgalaxx@gmail.com" class="contact-link">Ezequielblackgalaxx@gmail.com</a>
+            </div>
+
+            <div style="margin-top:1.5rem;">
+              <a href="mailto:Ezequielblackgalaxx@gmail.com" class="contact-btn">✉ ENVIAR MENSAJE</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:var(--black);border:1px solid var(--border-md);border-radius:4px;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--green-dk);letter-spacing:0.18em;margin-bottom:0.75rem;">// ¿Tienes preguntas? ¿Encontraste un error? ¿Quieres más contenido?</div>
+        <p style="font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.75;">
+          Esta plataforma es completamente gratuita y de acceso libre para cualquier persona que quiera aprender C++.
+          Si tienes dudas sobre alguna lección, sugerencias de mejora o simplemente quieres decir que completaste el curso,
+          escríbeme al correo. ¡Respondo todos los mensajes!
+        </p>
+      </div>
+
+      <div style="margin-top:1.5rem;padding:1.25rem;border:1px solid var(--green-dim);border-radius:4px;background:var(--bg-card);">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--green-dk);letter-spacing:0.18em;margin-bottom:0.6rem;">// ACERCA DE ESTA PLATAFORMA</div>
+        <div class="table-wrap"><table>
+          <tbody>
+            <tr><td>Lecciones</td><td style="color:var(--green-md);">7 lecciones + 7 desafíos prácticos</td></tr>
+            <tr><td>Nivel</td><td style="color:var(--green-md);">Principiante absoluto</td></tr>
+            <tr><td>Prerequisitos</td><td style="color:var(--green-md);">Ninguno</td></tr>
+            <tr><td>Costo</td><td style="color:var(--green-md);">100% GRATIS</td></tr>
+            <tr><td>Lenguaje</td><td style="color:var(--green-md);">C++ estándar (C++11+)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="lesson-nav">
+        <button class="lesson-nav-btn" onclick="showPane('home')">← VOLVER AL INICIO</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ============================================================
+//  MATRIX RAIN
+// ============================================================
+(function() {
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, cols, drops;
+
+  const chars = 'C++#include<iostream>intdoubleboolstringvoidreturnforcincout{}();=><>/*01';
+
+  function init() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    cols = Math.floor(W / 18);
+    drops = Array(cols).fill(1);
+  }
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0,0,0,0.04)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = '13px "Share Tech Mono", monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      const brightness = Math.random();
+
+      if (brightness > 0.97) {
+        ctx.fillStyle = '#ffffff';
+      } else if (brightness > 0.85) {
+        ctx.fillStyle = '#00ff41';
+      } else {
+        ctx.fillStyle = '#004d0e';
+      }
+
+      ctx.fillText(ch, i * 18, drops[i] * 18);
+
+      if (drops[i] * 18 > H && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+
+  init();
+  window.addEventListener('resize', init);
+  setInterval(draw, 45);
+})();
+
+// ============================================================
+//  NAVIGATION & STATE
+// ============================================================
+const LESSONS = ['l1','l2','l3','l4','l5','l6','l7'];
+const completed = new Set();
+
+function showPane(id) {
+  document.querySelectorAll('.content-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('pane-' + id).classList.add('active');
+  const nav = document.getElementById('nav-' + id);
+  if (nav) nav.classList.add('active');
+  window.scrollTo(0, 0);
+  if (window.innerWidth < 768) {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+  }
+}
+
+function completeAndNext(cur, next) {
+  markComplete(cur);
+  showPane(next);
+}
+
+function markComplete(id) {
+  if (completed.has(id)) return;
+  completed.add(id);
+  const chk = document.getElementById('chk-' + id);
+  const nav = document.getElementById('nav-' + id);
+  if (chk) chk.textContent = '✓';
+  if (nav) nav.classList.add('completed');
+  updateProgress();
+}
+
+function markChallenge(id, btn) {
+  btn.textContent = '✓ ¡COMPLETADO!';
+  btn.classList.add('done');
+  btn.disabled = true;
+}
+
+function updateProgress() {
+  const pct = (completed.size / 7) * 100;
+  document.getElementById('header-prog').style.width = pct + '%';
+  document.getElementById('header-prog-text').textContent = completed.size + ' / 7';
+}
+
+// ============================================================
+//  QUIZ
+// ============================================================
+function checkQuiz(el, correct, qid, msg) {
+  el.closest('.quiz-options').querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.classList.add(opt === el ? (correct ? 'correct' : 'wrong') : 'neutral');
+  });
+  const fb = document.getElementById('fb-' + qid);
+  fb.textContent = msg;
+  fb.className = 'quiz-feedback show ' + (correct ? 'ok' : 'fail');
+}
+
+// ============================================================
+//  CODE COPY
+// ============================================================
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = '✓ COPIADO';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPIAR'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ============================================================
+//  MOBILE SIDEBAR
+// ============================================================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+</script>
+</body>
+</html>
